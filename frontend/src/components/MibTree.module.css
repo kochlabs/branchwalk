@@ -1,0 +1,92 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+  padding-bottom: 8px;
+}
+
+.row,
+.hit {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-right: 10px;
+  cursor: default;
+  user-select: none;
+  font-size: 13px;
+  white-space: nowrap;
+  border-radius: 5px;
+  margin: 0 6px;
+}
+
+.hit {
+  display: block;
+  padding: 5px 8px;
+}
+
+.row:hover,
+.hit:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.row[data-selected],
+.hit[data-selected] {
+  background: light-dark(var(--mantine-color-blue-1), rgba(51, 154, 240, 0.22));
+}
+
+.list:focus-within .row[data-selected],
+.list:focus .hit[data-selected] {
+  background: light-dark(var(--mantine-color-blue-2), rgba(51, 154, 240, 0.35));
+}
+
+.row[data-status] .name {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.chevron {
+  display: inline-flex;
+  color: var(--mantine-color-dimmed);
+  transition: transform 120ms ease;
+  flex: none;
+  border-radius: 3px;
+}
+
+.chevron:hover {
+  color: var(--mantine-color-text);
+}
+
+.chevron[data-open] {
+  transform: rotate(90deg);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+
+.sub {
+  color: var(--mantine-color-dimmed);
+  font-size: 11px;
+  font-family: var(--mantine-font-family-monospace);
+  flex: none;
+}
+
+.mark {
+  background: none;
+  color: var(--mantine-color-blue-filled);
+  font-weight: 700;
+}

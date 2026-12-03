@@ -1,0 +1,57 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.strip {
+  flex: none;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
+}
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  padding: 4px 6px 0;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px 5px 10px;
+  font-size: 12.5px;
+  border-radius: 6px 6px 0 0;
+  cursor: default;
+  user-select: none;
+  white-space: nowrap;
+  color: var(--mantine-color-dimmed);
+  border: 1px solid transparent;
+  border-bottom: none;
+  min-height: 30px;
+}
+
+.tab:hover {
+  color: var(--mantine-color-text);
+  background: var(--mantine-color-default-hover);
+}
+
+.tab[data-active] {
+  color: var(--mantine-color-text);
+  background: var(--mantine-color-body);
+  border-color: var(--mantine-color-default-border);
+  margin-bottom: -1px;
+}
+
+.title {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+}
