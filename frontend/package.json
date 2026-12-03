@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build:dev": "tsc && vite build --minify false --mode development",
+    "build": "tsc && vite build --mode production",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -16,10 +17,12 @@
     "@mantine/spotlight": "^9.8.3",
     "@tabler/icons-react": "^3.55.0",
     "@tanstack/react-virtual": "^3.14.32",
+    "@wailsio/runtime": "^3.1.0",
     "ag-grid-community": "^36.3.0",
     "ag-grid-react": "^36.3.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "react-error-boundary": "^6.1.6",
     "react-resizable-panels": "^4.27.0",
     "zustand": "^5.1.0"
   },

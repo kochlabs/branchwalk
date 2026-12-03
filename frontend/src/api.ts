@@ -1,6 +1,6 @@
 // Typed facade over the generated Wails bindings.
-import * as App from '../wailsjs/go/main/App';
-import { EventsOn } from '../wailsjs/runtime/runtime';
+import { Events } from '@wailsio/runtime';
+import { App } from '../bindings/mib-browser';
 import type {
   Agent, ModuleInfo, NodeDetail, NodeSummary, OpResult, SearchHit, Settings, Status, TrapConfig, Bookmark,
 } from './types';
@@ -43,7 +43,7 @@ export const api = {
 };
 
 export function on<T>(event: string, cb: (data: T) => void): () => void {
-  return EventsOn(event, cb as (...args: unknown[]) => void);
+  return Events.On(event, (e) => cb(e.data as T));
 }
 
 export function errMsg(e: unknown): string {

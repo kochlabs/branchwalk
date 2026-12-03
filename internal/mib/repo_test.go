@@ -54,3 +54,48 @@ func TestLoadBundled(t *testing.T) {
 	a = r.Annotate("1.3.6.1.2.1.1.2.0", KindOid, ".1.3.6.1.4.1.8072.3.2.16")
 	t.Logf("annotate objectid: %+v", a)
 }
+
+// SMIv1 tables (common in vendor MIBs) must still expose columns and INDEX.
+func TestSMIv1Table(t *testing.T) {
+	r := NewRepo()
+	r.Load([]string{"testdata"})
+	tbl := r.Lookup("TEST-V1-MIB::testTable")
+	if tbl == "" {
+		for _, m := range r.Modules() {
+			if m.Name == "TEST-V1-MIB" {
+				t.Fatalf("module: %+v", m)
+			}
+		}
+		t.Fatal("test MIB not loaded")
+	}
+	d, err := r.Detail(tbl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("columns=%v index=%v", d.Columns, d.Index)
+	if len(d.Columns) != 3 || d.Columns[0].Kind != "column" {
+		t.Fatalf("expected 3 columns, got %+v", d.Columns)
+	}
+	if len(d.Index) != 1 || d.Index[0].Name != "testIndex" {
+		t.Fatalf("expected INDEX testIndex, got %+v", d.Index)
+	}
+	a := r.Annotate(tbl+".1.2.7", KindBytes, []byte("eth7"))
+	if a.Kind != "column" || a.Display != "eth7" || a.Syntax != "TestString" || len(a.IndexValues) != 1 || a.IndexValues[0] != "7" {
+		t.Fatalf("bad annotation %+v", a)
+	}
+}
+
+// Enumerated SMIv1 type assignments must resolve, even when they follow a
+// type derived from a TEXTUAL-CONVENTION (gosmi used to drop them all).
+func TestSMIv1Enum(t *testing.T) {
+	r := NewRepo()
+	r.Load([]string{"testdata"})
+	oid := r.Lookup("TEST-V1-MIB::testState")
+	if oid == "" {
+		t.Fatal("testState not found")
+	}
+	a := r.Annotate(oid+".3", KindInt, 2)
+	if a.Display != "down(2)" || a.Syntax != "TestState" {
+		t.Fatalf("bad enum annotation %+v", a)
+	}
+}

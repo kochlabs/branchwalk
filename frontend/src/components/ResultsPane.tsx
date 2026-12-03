@@ -5,6 +5,7 @@ import { ResultsGrid } from './ResultsGrid';
 import { TableView } from './TableView';
 import { TrapsView } from './TrapsView';
 import classes from './ResultsPane.module.css';
+import { PaneBoundary } from './PaneBoundary';
 
 export function ResultsPane() {
   const tabs = useApp((s) => s.tabs);
@@ -39,10 +40,14 @@ export function ResultsPane() {
         </div>
       </ScrollArea>
       <div className={classes.body}>
-        {active === TRAPS_TAB && <TrapsView />}
+        {active === TRAPS_TAB && <PaneBoundary><TrapsView /></PaneBoundary>}
         {tabs.map((t) => (
           <div key={t.id} style={{ display: t.id === active ? 'contents' : 'none' }}>
-            {t.id === active && (t.kind === 'table' ? <TableView tab={t} /> : <ResultsGrid tab={t} />)}
+            {t.id === active && (
+              <PaneBoundary resetKeys={[t.id, t.version]}>
+                {t.kind === 'table' ? <TableView tab={t} /> : <ResultsGrid tab={t} />}
+              </PaneBoundary>
+            )}
           </div>
         ))}
         {active !== TRAPS_TAB && !tabs.some((t) => t.id === active) && (

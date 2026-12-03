@@ -7,6 +7,7 @@ import '@mantine/notifications/styles.css';
 import '@mantine/spotlight/styles.css';
 import './global.css';
 import App from './App';
+import { PaneBoundary } from './components/PaneBoundary';
 
 const theme = createTheme({
   primaryColor: 'blue',
@@ -24,7 +25,7 @@ createRoot(document.getElementById('root')!).render(
       colorSchemeManager={localStorageColorSchemeManager({ key: 'mib-browser-scheme' })}
     >
       <Notifications position="bottom-right" limit={4} />
-      <App />
+      <PaneBoundary><App /></PaneBoundary>
     </MantineProvider>
   </React.StrictMode>,
 );

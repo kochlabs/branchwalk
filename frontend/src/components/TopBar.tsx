@@ -22,10 +22,11 @@ export function TopBar() {
 
   return (
     <Group
-      h={46} px="sm" gap="sm" wrap="nowrap"
+      h={46} gap="sm" wrap="nowrap"
       style={{
         '--wails-draggable': 'drag',
-        paddingLeft: isMac ? 84 : undefined,
+        paddingLeft: isMac ? 84 : 12,
+        paddingRight: 12,
         borderBottom: '1px solid var(--mantine-color-default-border)',
         background: 'light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8))',
       } as React.CSSProperties}

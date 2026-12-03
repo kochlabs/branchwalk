@@ -169,7 +169,7 @@ export interface Table {
   oid: string;
   name: string;
   module: string;
-  columns: NodeSummary[];
+  columns: NodeSummary[] | null;
   index: NodeSummary[] | null;
   rows: TableRow[] | null;
 }

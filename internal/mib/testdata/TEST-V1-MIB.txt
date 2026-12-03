@@ -1,0 +1,56 @@
+TEST-V1-MIB DEFINITIONS ::= BEGIN
+
+IMPORTS
+    enterprises FROM RFC1155-SMI
+    OBJECT-TYPE FROM RFC-1212
+    DisplayString FROM RFC1213-MIB;
+
+TestString ::= DisplayString (SIZE (0..255))
+TestIndexRange ::= INTEGER (1..16)
+TestState ::= INTEGER { up(1), down(2), unknown(3) }
+
+testV1 OBJECT IDENTIFIER ::= { enterprises 99999 }
+
+TestEntry ::= SEQUENCE {
+    testIndex   TestIndexRange,
+    testName    TestString,
+    testState   TestState
+}
+
+testTable OBJECT-TYPE
+    SYNTAX      SEQUENCE OF TestEntry
+    ACCESS      not-accessible
+    STATUS      mandatory
+    DESCRIPTION "A SMIv1 table, like many vendor MIBs."
+    ::= { testV1 1 }
+
+testEntry OBJECT-TYPE
+    SYNTAX      TestEntry
+    ACCESS      not-accessible
+    STATUS      mandatory
+    DESCRIPTION "A row."
+    INDEX       { testIndex }
+    ::= { testTable 1 }
+
+testIndex OBJECT-TYPE
+    SYNTAX      TestIndexRange
+    ACCESS      read-only
+    STATUS      mandatory
+    DESCRIPTION "Index."
+    ::= { testEntry 1 }
+
+testName OBJECT-TYPE
+    SYNTAX      TestString
+    ACCESS      read-only
+    STATUS      mandatory
+    DESCRIPTION "Name."
+    ::= { testEntry 2 }
+
+testState OBJECT-TYPE
+    SYNTAX      TestState
+    ACCESS      read-only
+    STATUS      mandatory
+    DESCRIPTION "State."
+    ::= { testEntry 3 }
+
+END

@@ -130,7 +130,7 @@ func summarize(n *types.SmiNode) NodeSummary {
 	s := NodeSummary{
 		Oid:         oidString(n.Oid),
 		Name:        string(n.Name),
-		Kind:        kindString(n.NodeKind),
+		Kind:        kindString(nodeKind(n)),
 		Access:      accessString(n.Access),
 		Status:      statusString(n.Status),
 		HasChildren: smi.GetFirstChildNode(n) != nil,
@@ -138,7 +138,7 @@ func summarize(n *types.SmiNode) NodeSummary {
 	if m := smi.GetNodeModule(n); m != nil {
 		s.Module = string(m.Name)
 	}
-	if n.NodeKind == types.NodeScalar || n.NodeKind == types.NodeColumn {
+	if k := nodeKind(n); k == types.NodeScalar || k == types.NodeColumn {
 		s.Syntax = typeName(smi.GetNodeType(n))
 		if s.Syntax == "Enumeration" {
 			s.Syntax = "INTEGER"
@@ -287,20 +287,21 @@ func (r *Repo) Detail(oid string) (*NodeDetail, error) {
 		}
 	}
 
-	node := gosmi.CreateNode(n)
-	switch n.NodeKind {
+	switch nodeKind(n) {
 	case types.NodeTable, types.NodeRow:
-		for _, name := range columnsOf(node) {
-			d.Columns = append(d.Columns, name)
+		row := rowOf(n)
+		for _, c := range rowColumns(row) {
+			d.Columns = append(d.Columns, summarize(c))
 		}
-		for _, idx := range node.GetIndex() {
-			d.Index = append(d.Index, summarize(idx.GetRaw()))
+		idx, aug, implied := rowIndex(row)
+		for _, i := range idx {
+			d.Index = append(d.Index, summarize(i))
 		}
-		if aug := node.GetAugment(); aug.GetRaw() != nil {
-			s := summarize(aug.GetRaw())
+		if aug != nil {
+			s := summarize(aug)
 			d.Augments = &s
 		}
-		d.Implied = node.GetImplied()
+		d.Implied = implied
 		if n.NodeKind == types.NodeTable {
 			d.TableOid = d.Oid
 		} else if p := smi.GetParentNode(n); p != nil {
@@ -310,9 +311,10 @@ func (r *Repo) Detail(oid string) (*NodeDetail, error) {
 		if row := smi.GetParentNode(n); row != nil {
 			if tbl := smi.GetParentNode(row); tbl != nil {
 				d.TableOid = oidString(tbl.Oid)
-				for _, idx := range gosmi.CreateNode(tbl).GetIndex() {
-					d.Index = append(d.Index, summarize(idx.GetRaw()))
-				}
+			}
+			idx, _, _ := rowIndex(row)
+			for _, i := range idx {
+				d.Index = append(d.Index, summarize(i))
 			}
 		}
 	case types.NodeNotification, types.NodeGroup, types.NodeCompliance:
@@ -325,13 +327,58 @@ func (r *Repo) Detail(oid string) (*NodeDetail, error) {
 	return d, nil
 }
 
-func columnsOf(node gosmi.SmiNode) []NodeSummary {
-	cols, order := node.GetColumns()
-	out := make([]NodeSummary, 0, len(order))
-	for _, name := range order {
-		out = append(out, summarize(cols[name].GetRaw()))
+// nodeKind is n's kind, correcting gosmi's handling of SMIv1 MIBs (common
+// in vendor MIBs, e.g. Dell's), where table columns come back as scalars.
+func nodeKind(n *types.SmiNode) types.NodeKind {
+	if n.NodeKind == types.NodeScalar {
+		if p := smi.GetParentNode(n); p != nil && p.NodeKind == types.NodeRow {
+			return types.NodeColumn
+		}
+	}
+	return n.NodeKind
+}
+
+// rowOf returns the conceptual row of a table or row node.
+func rowOf(n *types.SmiNode) *types.SmiNode {
+	if n.NodeKind == types.NodeRow {
+		return n
+	}
+	if c := smi.GetFirstChildNode(n); c != nil && c.NodeKind == types.NodeRow {
+		return c
+	}
+	return nil
+}
+
+// rowColumns lists a row's columns by walking its children, rather than
+// gosmi's GetColumns, which gives up on SMIv1 rows.
+func rowColumns(row *types.SmiNode) []*types.SmiNode {
+	if row == nil {
+		return nil
+	}
+	var out []*types.SmiNode
+	for c := smi.GetFirstChildNode(row); c != nil; c = smi.GetNextChildNode(c) {
+		out = append(out, c)
 	}
 	return out
+}
+
+// rowIndex returns the INDEX objects of a row (following AUGMENTS), whether
+// gosmi recorded the row as SMIv2 or SMIv1.
+func rowIndex(row *types.SmiNode) (idx []*types.SmiNode, augments *types.SmiNode, implied bool) {
+	if row == nil {
+		return nil, nil, false
+	}
+	if row.IndexKind == types.IndexAugment {
+		if rel := smi.GetRelatedNode(row); rel != nil && rel.NodeKind == types.NodeRow {
+			augments, row = rel, rel
+		}
+	}
+	for e := smi.GetFirstElement(row); e != nil; e = smi.GetNextElement(e) {
+		if en := smi.GetElementNode(e); en != nil {
+			idx = append(idx, en)
+		}
+	}
+	return idx, augments, row.Implied
 }
 
 func describeType(n *types.SmiNode, t *types.SmiType) *TypeInfo {
@@ -532,13 +579,13 @@ func (r *Repo) annotate(oid string, kind ValueKind, value any) Annotation {
 	}
 	// Prefer an enclosing object type over a plain OBJECT IDENTIFIER that
 	// happens to sit on an instance (e.g. sysUpTimeInstance = sysUpTime.0).
-	if n.NodeKind != types.NodeScalar && n.NodeKind != types.NodeColumn && n.OidLen > 1 {
-		if p := prefixNode(o[:n.OidLen-1]); p != nil && (p.NodeKind == types.NodeScalar || p.NodeKind == types.NodeColumn) {
+	if k := nodeKind(n); k != types.NodeScalar && k != types.NodeColumn && n.OidLen > 1 {
+		if p := prefixNode(o[:n.OidLen-1]); p != nil && (nodeKind(p) == types.NodeScalar || nodeKind(p) == types.NodeColumn) {
 			n = p
 		}
 	}
 	a.Name = string(n.Name)
-	a.Kind = kindString(n.NodeKind)
+	a.Kind = kindString(nodeKind(n))
 	a.NodeOid = oidString(n.Oid)
 	if m := smi.GetNodeModule(n); m != nil {
 		a.Module = string(m.Name)
@@ -547,9 +594,9 @@ func (r *Repo) annotate(oid string, kind ValueKind, value any) Annotation {
 	if len(inst) > 0 {
 		a.Instance = "." + oidString(inst)
 	}
-	if n.NodeKind == types.NodeColumn {
+	if nodeKind(n) == types.NodeColumn {
 		if row := smi.GetParentNode(n); row != nil {
-			a.IndexValues = decodeIndex(gosmi.CreateNode(row), inst)
+			a.IndexValues = decodeIndex(row, inst)
 		}
 	}
 
@@ -673,12 +720,15 @@ func hexBytes(b []byte) string {
 
 // decodeIndex splits a row instance into human-readable index values, per
 // RFC 2578 section 7.7.
-func decodeIndex(row gosmi.SmiNode, inst types.Oid) []string {
-	idx := row.GetIndex()
-	if len(idx) == 0 || len(inst) == 0 {
+func decodeIndex(row *types.SmiNode, inst types.Oid) []string {
+	idxNodes, _, implied := rowIndex(row)
+	if len(idxNodes) == 0 || len(inst) == 0 {
 		return nil
 	}
-	implied := row.GetImplied()
+	idx := make([]gosmi.SmiNode, len(idxNodes))
+	for i, n := range idxNodes {
+		idx[i] = gosmi.CreateNode(n)
+	}
 	var out []string
 	rest := inst
 	for i, col := range idx {

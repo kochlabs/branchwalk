@@ -38,7 +38,7 @@ export function TableView({ tab }: { tab: ResultTab }) {
       }];
     const present = new Set<string>();
     rows.forEach((r) => Object.keys(r.cells).forEach((k) => present.add(k)));
-    const valueCols: ColDef<TableRow>[] = t.columns
+    const valueCols: ColDef<TableRow>[] = (t.columns ?? [])
       .filter((c) => present.has(c.name) && !(split && idx.some((ix) => ix.name === c.name && ix.oid === c.oid)))
       .map((c) => ({
         headerName: c.name,
@@ -97,7 +97,7 @@ export function TableView({ tab }: { tab: ResultTab }) {
           tooltipShowDelay={400}
           onGridReady={(e) => { apiRef.current = e.api; }}
           onColumnHeaderClicked={(e) => {
-            const col = t.columns.find((c) => c.name === ('getColId' in e.column ? e.column.getColId() : ''));
+            const col = t.columns?.find((c) => c.name === ('getColId' in e.column ? e.column.getColId() : ''));
             if (col) useApp.getState().reveal(col.oid);
           }}
           overlayNoRowsTemplate="Table is empty on this agent"

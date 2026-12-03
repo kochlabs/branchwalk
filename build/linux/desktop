@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=MIB Browser
+Comment=A MIB browser that doesn't suck.
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/mib-browser %u
+Terminal=false
+Type=Application
+Icon=mib-browser
+Categories=Utility;
+StartupWMClass=mib-browser
+
+ 

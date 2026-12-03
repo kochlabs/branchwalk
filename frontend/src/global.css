@@ -39,3 +39,21 @@ textarea,
 .resize-handle-v[data-separator='active'] {
   background: var(--mantine-color-blue-6);
 }
+
+/* Wails adds this class while files are dragged over the window. */
+#app-root.file-drop-target-active::after {
+  content: 'Drop MIB files to import';
+  position: fixed;
+  inset: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--mantine-color-blue-5);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--mantine-color-body) 80%, transparent);
+  color: var(--mantine-color-blue-5);
+  font-size: 18px;
+  font-weight: 600;
+  pointer-events: none;
+  z-index: 10000;
+}

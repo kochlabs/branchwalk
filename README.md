@@ -30,13 +30,17 @@ A cross-platform SNMP MIB browser: Go backend, React UI, shipped as one native b
 
 ## Develop
 
-Requires Go 1.23+, Node 20+, and the Wails CLI (`go install github.com/wailsapp/wails/v2/cmd/wails@latest`).
+Requires Go 1.26+, Node 20+, and the Wails v3 CLI (`go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0`; `wails3 doctor` checks the rest).
 
 ```bash
-wails dev      # hot-reload; also serves the UI at http://localhost:34115 with live Go bindings
-wails build    # build/bin/
+wails3 dev                      # hot reload (frontend via Vite on :9245, Go rebuilds on save)
+wails3 build                    # bin/mib-browser
+wails3 package                  # bin/mib-browser.app (macOS), installers elsewhere
+wails3 generate bindings -ts -i # regenerate frontend/bindings after changing App's methods
 go test ./internal/...
 ```
+
+App name, version and bundle id live in `build/config.yml`; after editing it run `wails3 task common:update:build-assets`. The app icon is `build/appicon.png` (`wails3 task common:generate:icons`).
 
 SNMP integration tests run against a real agent when `SNMP_TEST_AGENT=host:port` is set (expects community `public` and a v3 user `tester` / SHA `authpass123` / AES `privpass123`).
 
@@ -45,5 +49,6 @@ SNMP integration tests run against a real agent when `SNMP_TEST_AGENT=host:port`
 - `internal/mib` – gosmi wrapper: indexing, loading, diagnostics, tree, search, value formatting, INDEX decoding
 - `internal/snmpc` – gosnmp wrapper: sessions, ops, walks, sets, trap receiver
 - `internal/store` – settings JSON + keychain secrets
-- `app.go` – Wails bindings and events
+- `app.go` – the Wails service: methods callable from the UI, and events
+- `main.go` – application and window setup
 - `frontend/` – React + Mantine + AG Grid UI
