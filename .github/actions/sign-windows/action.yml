@@ -1,0 +1,81 @@
+name: Sign (Windows, Azure Artifact Signing)
+description: >-
+  Signs Windows files with Azure Artifact Signing (formerly Trusted Signing),
+  signing in to Azure through GitHub's OIDC token, so no client secret is
+  stored. The calling job needs `permissions: id-token: write` and must run on
+  a Windows runner. Nothing here is specific to one project.
+
+inputs:
+  files:
+    description: Files to sign, one per line or comma separated. Relative paths are resolved against the workspace.
+    required: true
+  azure-tenant-id:
+    description: Microsoft Entra tenant ID.
+    required: true
+  azure-client-id:
+    description: Client ID of the app registration that has a federated credential for this repository.
+    required: true
+  endpoint:
+    description: Artifact Signing endpoint for the account's region, e.g. https://eus.codesigning.azure.net/
+    required: true
+  signing-account-name:
+    description: Artifact Signing account name.
+    required: true
+  certificate-profile-name:
+    description: Certificate profile name.
+    required: true
+  description:
+    description: Optional description shown in the UAC prompt.
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve file paths
+      id: files
+      shell: pwsh
+      env:
+        FILES: ${{ inputs.files }}
+      run: |
+        $paths = $env:FILES -split "[`r`n,]+" | Where-Object { $_.Trim() } | ForEach-Object {
+          $p = $_.Trim()
+          if (-not [System.IO.Path]::IsPathRooted($p)) { $p = Join-Path $env:GITHUB_WORKSPACE $p }
+          if (-not (Test-Path $p)) { throw "Not found: $p" }
+          (Resolve-Path $p).Path
+        }
+        "list=$($paths -join ',')" >> $env:GITHUB_OUTPUT
+
+    - name: Sign in to Azure
+      uses: azure/login@v3
+      with:
+        tenant-id: ${{ inputs.azure-tenant-id }}
+        client-id: ${{ inputs.azure-client-id }}
+        allow-no-subscriptions: true
+
+    - name: Sign
+      uses: azure/artifact-signing-action@v2
+      with:
+        endpoint: ${{ inputs.endpoint }}
+        signing-account-name: ${{ inputs.signing-account-name }}
+        certificate-profile-name: ${{ inputs.certificate-profile-name }}
+        files: ${{ steps.files.outputs.list }}
+        description: ${{ inputs.description }}
+        file-digest: SHA256
+        timestamp-rfc3161: http://timestamp.acs.microsoft.com
+        timestamp-digest: SHA256
+        # Use only the Azure CLI login from the step above.
+        exclude-environment-credential: true
+        exclude-workload-identity-credential: true
+        exclude-managed-identity-credential: true
+        exclude-azure-cli-credential: false
+
+    - name: Verify signatures
+      shell: pwsh
+      env:
+        LIST: ${{ steps.files.outputs.list }}
+      run: |
+        foreach ($p in $env:LIST -split ',') {
+          $sig = Get-AuthenticodeSignature $p
+          Write-Host "$p : $($sig.Status) ($($sig.SignerCertificate.Subject))"
+          if ($sig.Status -ne 'Valid') { throw "Signature on $p is $($sig.Status)" }
+        }

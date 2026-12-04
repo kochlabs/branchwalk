@@ -45,6 +45,8 @@ go test ./internal/...
 
 App name, version and bundle id live in `build/config.yml`; after editing it run `wails3 task common:update:build-assets`. The app icon is `build/appicon.png` (`wails3 task common:generate:icons`).
 
+Releases are built, signed and published by CI when a `v*` tag is pushed.
+
 SNMP integration tests run against a real agent when `SNMP_TEST_AGENT=host:port` is set (expects community `public` and a v3 user `tester` / SHA `authpass123` / AES `privpass123`).
 
 ## Layout

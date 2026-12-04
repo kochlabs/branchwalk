@@ -1,0 +1,48 @@
+name: Set up a Wails v3 build
+description: >-
+  Installs Go, Node and the wails3 CLI, and optionally stamps a version into
+  build/config.yml and regenerates the build assets (Info.plist, NSIS, nfpm,
+  Windows version resource) from it. Works for any Wails v3 project.
+
+inputs:
+  version:
+    description: App version to stamp, e.g. 1.2.0. Empty leaves build/config.yml alone.
+    default: ''
+  go-version:
+    default: '1.27'
+  node-version:
+    default: '22'
+  wails-version:
+    default: v3.1.0
+  frontend-dir:
+    default: frontend
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v7
+      with:
+        go-version: ${{ inputs.go-version }}
+        cache-dependency-path: go.sum
+
+    - uses: actions/setup-node@v7
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: npm
+        cache-dependency-path: ${{ inputs.frontend-dir }}/package-lock.json
+
+    - name: Install wails3
+      shell: bash
+      run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ inputs.wails-version }}
+
+    - name: Stamp the version
+      if: inputs.version != ''
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        sed -i.bak -E "s/^(  version: )\"[^\"]*\"/\1\"$VERSION\"/" build/config.yml
+        rm build/config.yml.bak
+        grep -q "  version: \"$VERSION\"" build/config.yml || { echo "::error::Could not set the version in build/config.yml"; exit 1; }
+        wails3 task common:update:build-assets

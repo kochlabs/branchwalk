@@ -1,0 +1,140 @@
+name: Sign and notarize (macOS)
+description: >-
+  Signs a .app with a Developer ID certificate (hardened runtime, secure
+  timestamp), optionally builds and signs a .dmg around it, then notarizes and
+  staples the result. Nothing here is specific to one project.
+
+inputs:
+  app:
+    description: Path to the .app bundle to sign.
+    required: true
+  dmg:
+    description: >-
+      Path of the .dmg that `dmg-command` produces. When set, the .dmg is what
+      gets notarized and stapled; when empty, the .app is.
+    default: ''
+  dmg-command:
+    description: Shell command that builds `dmg` from the signed .app. Runs after the .app is signed.
+    default: ''
+  entitlements:
+    description: Optional entitlements plist for the .app.
+    default: ''
+  certificate:
+    description: Base64 of the Developer ID Application certificate and its private key, exported as .p12.
+    required: true
+  certificate-password:
+    description: Password of the .p12.
+    required: true
+  notary-key:
+    description: Base64 of the App Store Connect API key (.p8) used for notarization.
+    required: true
+  notary-key-id:
+    description: Key ID of that API key.
+    required: true
+  notary-issuer-id:
+    description: Issuer ID of the App Store Connect team.
+    required: true
+
+outputs:
+  identity:
+    description: The signing identity that was used.
+    value: ${{ steps.keychain.outputs.identity }}
+
+runs:
+  using: composite
+  steps:
+    - name: Import certificate into a temporary keychain
+      id: keychain
+      shell: bash
+      env:
+        CERT: ${{ inputs.certificate }}
+        CERT_PASSWORD: ${{ inputs.certificate-password }}
+      run: |
+        set -euo pipefail
+        KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+        KEYCHAIN_PASSWORD="$(openssl rand -base64 24)"
+        echo "$CERT" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+        security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+        security set-keychain-settings -lut 21600 "$KEYCHAIN"
+        security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+        security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+        security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+        security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+        rm "$RUNNER_TEMP/cert.p12"
+        IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" | grep -m1 'Developer ID Application' | sed -E 's/.*"(.*)"/\1/')"
+        if [ -z "$IDENTITY" ]; then
+          echo "::error::No 'Developer ID Application' identity in the certificate."
+          exit 1
+        fi
+        echo "Signing as: $IDENTITY"
+        echo "identity=$IDENTITY" >> "$GITHUB_OUTPUT"
+        echo "SIGN_KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+
+    - name: Sign the app
+      shell: bash
+      env:
+        APP: ${{ inputs.app }}
+        IDENTITY: ${{ steps.keychain.outputs.identity }}
+        ENTITLEMENTS: ${{ inputs.entitlements }}
+      run: |
+        set -euo pipefail
+        codesign --force --deep --options runtime --timestamp \
+          ${ENTITLEMENTS:+--entitlements "$ENTITLEMENTS"} \
+          --keychain "$SIGN_KEYCHAIN" --sign "$IDENTITY" "$APP"
+        codesign --verify --strict --deep --verbose=2 "$APP"
+
+    - name: Build the dmg
+      if: inputs.dmg-command != ''
+      shell: bash
+      run: ${{ inputs.dmg-command }}
+
+    - name: Sign the dmg
+      if: inputs.dmg != ''
+      shell: bash
+      env:
+        DMG: ${{ inputs.dmg }}
+        IDENTITY: ${{ steps.keychain.outputs.identity }}
+      run: |
+        set -euo pipefail
+        codesign --force --timestamp --keychain "$SIGN_KEYCHAIN" --sign "$IDENTITY" "$DMG"
+        codesign --verify --verbose=2 "$DMG"
+
+    - name: Notarize and staple
+      shell: bash
+      env:
+        APP: ${{ inputs.app }}
+        DMG: ${{ inputs.dmg }}
+        KEY: ${{ inputs.notary-key }}
+        KEY_ID: ${{ inputs.notary-key-id }}
+        ISSUER: ${{ inputs.notary-issuer-id }}
+      run: |
+        set -euo pipefail
+        KEY_FILE="$RUNNER_TEMP/notary.p8"
+        echo "$KEY" | base64 --decode > "$KEY_FILE"
+        if [ -n "$DMG" ]; then
+          TARGET="$DMG"; SUBMIT="$DMG"
+        else
+          TARGET="$APP"; SUBMIT="$RUNNER_TEMP/notarize.zip"
+          ditto -c -k --keepParent "$APP" "$SUBMIT"
+        fi
+        RESULT="$(xcrun notarytool submit "$SUBMIT" --key "$KEY_FILE" --key-id "$KEY_ID" --issuer "$ISSUER" \
+          --wait --timeout 30m --output-format json)"
+        echo "$RESULT"
+        STATUS="$(echo "$RESULT" | plutil -extract status raw -o - - 2>/dev/null || true)"
+        if [ "$STATUS" != "Accepted" ]; then
+          ID="$(echo "$RESULT" | plutil -extract id raw -o - - 2>/dev/null || true)"
+          [ -n "$ID" ] && xcrun notarytool log "$ID" --key "$KEY_FILE" --key-id "$KEY_ID" --issuer "$ISSUER" || true
+          echo "::error::Notarization ended with status '${STATUS:-unknown}'."
+          exit 1
+        fi
+        rm -f "$KEY_FILE"
+        xcrun stapler staple "$TARGET"
+        xcrun stapler validate "$TARGET"
+        if [ -z "$DMG" ]; then spctl --assess --type execute --verbose "$APP"; fi
+
+    - name: Remove the temporary keychain
+      if: always()
+      shell: bash
+      run: |
+        [ -n "${SIGN_KEYCHAIN:-}" ] && security delete-keychain "$SIGN_KEYCHAIN" || true
+        rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/notary.p8"
