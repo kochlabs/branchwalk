@@ -128,6 +128,9 @@ jobs:
             echo "C:/Program Files (x86)/NSIS" >> "$GITHUB_PATH"
             export PATH="/c/Program Files (x86)/NSIS:$PATH"
           fi
+          # The installer embeds Microsoft's WebView2 bootstrapper, for PCs
+          # without the WebView2 runtime.
+          wails3 generate webview2bootstrapper -dir build/windows/nsis
           (cd build/windows/nsis && makensis -DARG_WAILS_AMD64_BINARY="$GITHUB_WORKSPACE\\bin\\branchwalk.exe" project.nsi)
           mv bin/branchwalk-amd64-installer.exe "bin/Branchwalk-${{ needs.version.outputs.version }}-windows-x64-setup.exe"
 
