@@ -140,6 +140,14 @@ export function SetTheme(theme: string): $CancellablePromise<void> {
 }
 
 /**
+ * ShowContextMenu shows a native context menu at (x, y) in the calling
+ * window. menuID ties the pick back to the request that opened it.
+ */
+export function ShowContextMenu(menuID: string, x: number, y: number, items: $models.MenuItem[] | null): $CancellablePromise<void> {
+    return $Call.ByID(1644857624, menuID, x, y, items);
+}
+
+/**
  * StartTable fetches a whole table (or row/column's table), emitting
  * "table:progress" and finally "table:done".
  */

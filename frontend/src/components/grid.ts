@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useComputedColorScheme } from '@mantine/core';
 import {
-  type CellStyle,
+  type CellStyle, type Column, type GridApi, type IRowNode,
   AllCommunityModule, colorSchemeDark, colorSchemeLight, ModuleRegistry, themeQuartz,
 } from 'ag-grid-community';
 
@@ -39,4 +39,31 @@ export const monoStyle: CellStyle = { fontFamily: 'var(--mantine-font-family-mon
 export function csvName(base: string) {
   const ts = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
   return `${base.replace(/[^\w.-]+/g, '_')}-${ts}.csv`;
+}
+
+export type GridHit<T> =
+  | { kind: 'cell'; node: IRowNode<T>; column: Column; value: unknown }
+  | { kind: 'header'; column: Column };
+
+/**
+ * Which grid cell or header a right-click landed on. Read from the DOM during
+ * the click itself: AG Grid's own context menu events arrive too late to stop
+ * the WebView's menu.
+ */
+export function gridHit<T>(api: GridApi<T> | null, target: EventTarget | null): GridHit<T> | null {
+  if (!api || !(target instanceof Element)) return null;
+  const header = target.closest('.ag-header-cell');
+  if (header) {
+    const column = api.getColumn(header.getAttribute('col-id') ?? '');
+    return column ? { kind: 'header', column } : null;
+  }
+  const cell = target.closest('.ag-cell');
+  const row = target.closest('.ag-row');
+  if (!cell || !row) return null;
+  const column = api.getColumn(cell.getAttribute('col-id') ?? '');
+  const id = row.getAttribute('row-id');
+  const index = row.getAttribute('row-index');
+  const node = (id != null ? api.getRowNode(id) : undefined) ?? (index != null ? api.getDisplayedRowAtIndex(Number(index)) : undefined);
+  if (!column || !node) return null;
+  return { kind: 'cell', node, column, value: api.getCellValue({ rowNode: node, colKey: column }) };
 }

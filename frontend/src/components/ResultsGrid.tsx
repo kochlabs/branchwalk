@@ -6,8 +6,10 @@ import { notifications } from '@mantine/notifications';
 import { api, errMsg } from '../api';
 import { useApp, type ResultTab } from '../store';
 import type { Row } from '../types';
-import { csvName, monoStyle, useGridTheme } from './grid';
+import { csvName, gridHit, monoStyle, useGridTheme } from './grid';
 import { ResultToolbar } from './ResultToolbar';
+import { showMenu } from '../contextMenu';
+import { rowMenu } from '../menus';
 
 const EXCEPTIONS = new Set(['NoSuchObject', 'NoSuchInstance', 'EndOfMibView', 'Null']);
 
@@ -87,7 +89,10 @@ export function ResultsGrid({ tab }: { tab: ResultTab }) {
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <ResultToolbar tab={tab} filter={filter} setFilter={setFilter} raw={raw} setRaw={setRaw} onExport={exportCsv} />
       {tab.error && <Text c="red" size="sm" px="sm" py={4}>{tab.error}</Text>}
-      <div style={{ flex: 1, minHeight: 0 }}>
+      <div style={{ flex: 1, minHeight: 0 }} onContextMenu={(e) => {
+        const hit = gridHit(apiRef.current, e.target);
+        if (hit?.kind === 'cell' && hit.node.data) showMenu(rowMenu(hit.node.data), e);
+      }}>
         <AgGridReact<Row>
           theme={theme}
           columnDefs={columnDefs}

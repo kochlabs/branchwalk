@@ -10,7 +10,9 @@ import { Group as PanelGroup, Panel, Separator } from 'react-resizable-panels';
 import { api, errMsg } from '../api';
 import { useApp } from '../store';
 import type { TrapEvent } from '../types';
-import { csvName, monoStyle, useGridTheme } from './grid';
+import { csvName, gridHit, monoStyle, useGridTheme } from './grid';
+import { showMenu } from '../contextMenu';
+import { trapMenu } from '../menus';
 
 export function TrapsView() {
   const traps = useApp((s) => s.traps);
@@ -89,18 +91,27 @@ export function TrapsView() {
       </Group>
       <PanelGroup orientation="horizontal" style={{ flex: 1, minHeight: 0 }}>
         <Panel defaultSize="62%" minSize="30%">
-          <AgGridReact<TrapEvent>
-            theme={theme}
-            rowData={traps}
-            columnDefs={cols}
-            getRowId={(p) => String(p.data.id)}
-            defaultColDef={{ sortable: true, resizable: true, filter: true, suppressHeaderMenuButton: true }}
-            quickFilterText={filter}
-            rowSelection={{ mode: 'singleRow', checkboxes: false, enableClickSelection: true }}
-            onRowClicked={(e) => setSel(e.data ?? null)}
-            onGridReady={(e) => { apiRef.current = e.api; }}
-            overlayNoRowsTemplate={running ? 'Waiting for notifications…' : 'Start the listener to receive traps and informs'}
-          />
+          <div style={{ height: '100%' }} onContextMenu={(e) => {
+            const hit = gridHit(apiRef.current, e.target);
+            if (hit?.kind !== 'cell' || !hit.node.data) return;
+            const t = hit.node.data;
+            hit.node.setSelected(true);
+            setSel(t);
+            showMenu(trapMenu(t, () => { useApp.getState().clearTraps(); setSel(null); }), e);
+          }}>
+            <AgGridReact<TrapEvent>
+              theme={theme}
+              rowData={traps}
+              columnDefs={cols}
+              getRowId={(p) => String(p.data.id)}
+              defaultColDef={{ sortable: true, resizable: true, filter: true, suppressHeaderMenuButton: true }}
+              quickFilterText={filter}
+              rowSelection={{ mode: 'singleRow', checkboxes: false, enableClickSelection: true }}
+              onRowClicked={(e) => setSel(e.data ?? null)}
+              onGridReady={(e) => { apiRef.current = e.api; }}
+              overlayNoRowsTemplate={running ? 'Waiting for notifications…' : 'Start the listener to receive traps and informs'}
+            />
+          </div>
         </Panel>
         <Separator className="resize-handle-v" />
         <Panel minSize="20%">

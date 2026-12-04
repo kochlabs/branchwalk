@@ -13,6 +13,7 @@ A cross-platform SNMP MIB browser: Go backend, React UI, shipped as one native b
 - **Trap/inform receiver** (v1/v2c, optional v3 user), with traps named from the MIBs.
 - Agent secrets live in the OS keychain (macOS Keychain / Windows Credential Manager / Secret Service) via go-keyring.
 - Import MIBs by dropping files on the window.
+- Native right-click menus everywhere: tree, search hits, details, result rows, table cells and headers, result tabs and traps. Each menu only lists what applies to what you clicked.
 
 ## Keyboard
 

@@ -6,6 +6,8 @@ import { TableView } from './TableView';
 import { TrapsView } from './TrapsView';
 import classes from './ResultsPane.module.css';
 import { PaneBoundary } from './PaneBoundary';
+import { showMenu } from '../contextMenu';
+import { tabMenu } from '../menus';
 
 export function ResultsPane() {
   const tabs = useApp((s) => s.tabs);
@@ -30,6 +32,7 @@ export function ResultsPane() {
               data-active={active === t.id || undefined}
               onClick={() => setActiveTab(t.id)}
               onAuxClick={(e) => { if (e.button === 1) closeTab(t.id); }}
+              onContextMenu={(e) => showMenu(tabMenu(t), e)}
               title={`${t.title} @ ${t.agentName}`}
             >
               <TabIcon t={t} />

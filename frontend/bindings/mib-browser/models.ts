@@ -6,6 +6,29 @@
 import * as mib$0 from "./internal/mib/models.js";
 
 /**
+ * MenuItem is one entry of a context menu the UI asks us to show.
+ * The UI decides what is in a menu at the moment of the right-click; Go
+ * only turns it into a native menu and reports which item was picked.
+ */
+export interface MenuItem {
+    "id"?: string;
+    "label"?: string;
+
+    /**
+     * e.g. "CmdOrCtrl+Shift+G", shown as a hint
+     */
+    "accel"?: string;
+    "disabled"?: boolean;
+    "checked"?: boolean;
+    "separator"?: boolean;
+
+    /**
+     * submenu
+     */
+    "items"?: MenuItem[] | null;
+}
+
+/**
  * OpResult is the outcome of a one-shot request.
  */
 export interface OpResult {

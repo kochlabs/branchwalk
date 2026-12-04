@@ -6,8 +6,10 @@ import { notifications } from '@mantine/notifications';
 import { api, errMsg } from '../api';
 import { useApp, type ResultTab } from '../store';
 import type { TableRow } from '../types';
-import { csvName, monoStyle, useGridTheme } from './grid';
+import { csvName, gridHit, monoStyle, useGridTheme } from './grid';
 import { ResultToolbar } from './ResultToolbar';
+import { showMenu } from '../contextMenu';
+import { cellMenu, headerMenu } from '../menus';
 
 export function TableView({ tab }: { tab: ResultTab }) {
   const theme = useGridTheme();
@@ -84,7 +86,35 @@ export function TableView({ tab }: { tab: ResultTab }) {
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <ResultToolbar tab={tab} filter={filter} setFilter={setFilter} raw={raw} setRaw={setRaw} onExport={exportCsv} />
       {tab.error && <Text c="red" size="sm" px="sm" py={4}>{tab.error}</Text>}
-      <div style={{ flex: 1, minHeight: 0 }}>
+      <div style={{ flex: 1, minHeight: 0 }} onContextMenu={(e) => {
+        const g = apiRef.current;
+        const hit = gridHit(g, e.target);
+        if (!g || !hit) return;
+        const colId = hit.column.getColId();
+        const name = colId.startsWith('idx:') ? colId.slice(4) : colId;
+        const isIndex = colId === 'instance' || colId.startsWith('idx:');
+        const column = isIndex ? t.index?.find((ix) => ix.name === name) : t.columns?.find((c) => c.name === name);
+        const hide = isIndex ? undefined : () => g.setColumnsVisible([colId], false);
+        if (hit.kind === 'header') {
+          const all = g.getColumns() ?? [];
+          showMenu(headerMenu({
+            column, hide,
+            showAll: () => g.setColumnsVisible(all, true),
+            anyHidden: all.some((c) => !c.isVisible()),
+            autosize: () => g.autoSizeAllColumns(),
+          }), e);
+          return;
+        }
+        const row = hit.node.data;
+        if (!row) return;
+        const rowText = g.getAllDisplayedColumns()
+          .map((col) => g.getCellValue({ rowNode: hit.node, colKey: col }) ?? '')
+          .join('\t');
+        showMenu(cellMenu({
+          row, column, cell: column ? row.cells[column.name] : undefined,
+          shown: hit.value == null ? undefined : String(hit.value), rowText, hideColumn: hide,
+        }), e);
+      }}>
         <AgGridReact<TableRow>
           theme={theme}
           rowData={t.rows ?? []}

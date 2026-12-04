@@ -7,6 +7,7 @@ export {
 };
 
 export type {
+    MenuItem,
     OpResult,
     Row,
     Status

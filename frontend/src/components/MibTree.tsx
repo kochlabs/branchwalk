@@ -6,6 +6,8 @@ import { IconChevronRight, IconSearch, IconFoldUp } from '@tabler/icons-react';
 import { useApp } from '../store';
 import { api } from '../api';
 import { defaultAction } from '../actions';
+import { showMenu } from '../contextMenu';
+import { nodeMenu } from '../menus';
 import type { NodeSummary, SearchHit } from '../types';
 import { AccessBadge, KindIcon } from './KindIcon';
 import classes from './MibTree.module.css';
@@ -147,6 +149,7 @@ function Tree() {
               style={{ transform: `translateY(${vi.start}px)`, height: ROW_H, paddingLeft: 6 + depth * 14 }}
               onClick={() => select(node.oid)}
               onDoubleClick={() => (node.hasChildren && node.kind === 'node' ? toggle(node.oid) : defaultAction(node))}
+              onContextMenu={(e) => { select(node.oid); showMenu(nodeMenu(node, { hints: true, inTree: true }), e); }}
               title={`${node.module}::${node.name}  ${node.oid}`}
             >
               <span
@@ -226,6 +229,7 @@ function SearchResults({ query, onPick }: { query: string; onPick: () => void })
               style={{ transform: `translateY(${vi.start}px)` }}
               onClick={() => { setActive(vi.index); pick(h); }}
               onDoubleClick={() => defaultAction(h)}
+              onContextMenu={(e) => { setActive(vi.index); showMenu(nodeMenu(h), e); }}
             >
               <Group gap={6} wrap="nowrap">
                 <KindIcon kind={h.kind} />

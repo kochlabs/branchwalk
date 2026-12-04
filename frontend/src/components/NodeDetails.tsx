@@ -10,6 +10,9 @@ import {
 } from '@tabler/icons-react';
 import { api, errMsg } from '../api';
 import { useApp } from '../store';
+import { toggleBookmark as toggleBm } from '../actions';
+import { showMenu } from '../contextMenu';
+import { nodeMenu } from '../menus';
 import type { Bookmark, NodeDetail, NodeSummary } from '../types';
 import { isWritable, KindIcon, kindColor, kindLabel } from './KindIcon';
 
@@ -52,13 +55,7 @@ function Detail({ d }: { d: NodeDetail }) {
 
   const writable = isWritable(d.access);
   const bookmarked = bookmarks.some((b) => b.oid === d.oid);
-  const toggleBookmark = async () => {
-    const next = bookmarked
-      ? bookmarks.filter((b) => b.oid !== d.oid)
-      : [...bookmarks, { oid: d.oid, label: `${d.module}::${d.name}` }];
-    await api.setBookmarks(next);
-    useApp.getState().refreshSettings();
-  };
+  const toggleBookmark = () => toggleBm(d);
 
   useHotkeys([
     ['mod+G', () => runGet([target])],
@@ -79,7 +76,8 @@ function Detail({ d }: { d: NodeDetail }) {
         </Breadcrumbs>
         <Group gap="xs" wrap="nowrap" align="center">
           <KindIcon kind={d.kind} size={24} />
-          <Title order={3} fw={600} style={{ wordBreak: 'break-all' }}>{d.name}</Title>
+          <Title order={3} fw={600} style={{ wordBreak: 'break-all' }}
+            onContextMenu={(e) => showMenu(nodeMenu(d, { hints: true }), e)}>{d.name}</Title>
           <Tooltip label={bookmarked ? 'Remove bookmark (⌘D)' : 'Bookmark (⌘D)'}>
             <ActionIcon variant="subtle" color={bookmarked ? 'yellow' : 'gray'} onClick={toggleBookmark}>
               {bookmarked ? <IconStarFilled size={18} /> : <IconStar size={18} />}
@@ -261,7 +259,8 @@ function NodeList({ nodes, showSyntax }: { nodes: NodeSummary[]; showSyntax?: bo
   return (
     <Stack gap={2}>
       {nodes.map((n) => (
-        <Group key={n.oid + n.name} gap={6} wrap="nowrap" style={{ cursor: 'pointer' }} onClick={() => reveal(n.oid)}>
+        <Group key={n.oid + n.name} gap={6} wrap="nowrap" style={{ cursor: 'pointer' }} onClick={() => reveal(n.oid)}
+          onContextMenu={(e) => showMenu(nodeMenu(n), e)}>
           <KindIcon kind={n.kind} size={14} />
           <Anchor size="sm" ff="monospace" underline="hover">{n.name}</Anchor>
           <Text size="xs" c="dimmed" ff="monospace">.{n.oid.slice(n.oid.lastIndexOf('.') + 1)}</Text>

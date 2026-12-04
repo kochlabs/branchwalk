@@ -1,6 +1,7 @@
 import { ActionIcon, Badge, Button, CloseButton, Group, Loader, Switch, Text, TextInput, Tooltip } from '@mantine/core';
 import { IconDownload, IconFilter, IconPlayerStop, IconRefresh } from '@tabler/icons-react';
 import { useApp, type ResultTab } from '../store';
+import { rerunTab } from '../actions';
 
 interface Props {
   tab: ResultTab;
@@ -16,14 +17,7 @@ export function ResultToolbar({ tab, filter, setFilter, raw, setRaw, onExport }:
   const count = tab.kind === 'table' ? (tab.table?.rows?.length ?? tab.progress ?? 0) : tab.rows.length;
   const unit = tab.kind === 'table' ? 'rows' : 'varbinds';
 
-  const rerun = () => {
-    const s = useApp.getState();
-    if (tab.op === 'Walk') s.runWalk(tab.target, tab.title.replace(/^Walk /, ''));
-    else if (tab.op === 'Table') s.runTable(tab.target, tab.title);
-    else if (tab.op === 'Get' || tab.op === 'GetNext') s.runGet(tab.target.split(', '), tab.op);
-    else return;
-    s.closeTab(tab.id);
-  };
+  const rerun = () => rerunTab(tab);
 
   return (
     <Group gap="xs" px="sm" py={6} wrap="nowrap" style={{ borderBottom: '1px solid var(--mantine-color-default-border)' }}>
