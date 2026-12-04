@@ -1,4 +1,4 @@
-module mib-browser
+module github.com/kochlabs/branchwalk
 
 go 1.26.0
 

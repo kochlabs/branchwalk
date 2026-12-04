@@ -8,27 +8,27 @@
         AllowPromptForPassword="false">
     </Settings>
     <Installer
-        Path="mib-browser"
+        Path="branchwalk"
         Arguments=""
-        InstallLocation="C:\Program Files\My Company\My Product">
+        InstallLocation="C:\Program Files\Dennis Koch\Branchwalk">
     </Installer>
     <PackageInformation
-        PackageName="My Product"
-        PackageDisplayName="My Product"
-        PublisherName="CN=My Company"
-        PublisherDisplayName="My Company"
+        PackageName="Branchwalk"
+        PackageDisplayName="Branchwalk"
+        PublisherName="CN=Dennis Koch"
+        PublisherDisplayName="Dennis Koch"
         Version="0.1.0.0"
-        PackageDescription="A mib-browser application">
+        PackageDescription="SNMP MIB Explorer">
         <Capabilities>
             <Capability Name="runFullTrust" />
             
         </Capabilities>
         <Applications>
             <Application
-                Id="com.example.mibbrowser"
-                Description="A mib-browser application"
-                DisplayName="My Product"
-                ExecutableName="mib-browser"
+                Id="com.kochlabs.branchwalk"
+                Description="SNMP MIB Explorer"
+                DisplayName="Branchwalk"
+                ExecutableName="branchwalk"
                 EntryPoint="Windows.FullTrustApplication">
                 
             </Application>
@@ -41,13 +41,13 @@
         </Dependencies>
         <Properties>
             <Framework>false</Framework>
-            <DisplayName>My Product</DisplayName>
-            <PublisherDisplayName>My Company</PublisherDisplayName>
-            <Description>A mib-browser application</Description>
+            <DisplayName>Branchwalk</DisplayName>
+            <PublisherDisplayName>Dennis Koch</PublisherDisplayName>
+            <Description>SNMP MIB Explorer</Description>
             <Logo>Assets\AppIcon.png</Logo>
         </Properties>
     </PackageInformation>
-    <SaveLocation PackagePath="mib-browser.msix" />
+    <SaveLocation PackagePath="branchwalk.msix" />
     <PackageIntegrity>
         <CertificatePath></CertificatePath>
     </PackageIntegrity>

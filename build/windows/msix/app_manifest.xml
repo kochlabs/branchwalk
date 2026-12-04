@@ -8,15 +8,15 @@
   IgnorableNamespaces="uap3">
   
   <Identity 
-    Name="com.example.mibbrowser"
-    Publisher="CN=My Company"
+    Name="com.kochlabs.branchwalk"
+    Publisher="CN=Dennis Koch"
     Version="0.1.0.0"
     ProcessorArchitecture="arm64" />
   
   <Properties>
-    <DisplayName>My Product</DisplayName>
-    <PublisherDisplayName>My Company</PublisherDisplayName>
-    <Description>A mib-browser application</Description>
+    <DisplayName>Branchwalk</DisplayName>
+    <PublisherDisplayName>Dennis Koch</PublisherDisplayName>
+    <Description>SNMP MIB Explorer</Description>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
   
@@ -29,10 +29,10 @@
   </Resources>
   
   <Applications>
-    <Application Id="com.example.mibbrowser" Executable="mib-browser" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="com.kochlabs.branchwalk" Executable="branchwalk" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="My Product"
-        Description="A mib-browser application"
+        DisplayName="Branchwalk"
+        Description="SNMP MIB Explorer"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">
@@ -41,7 +41,7 @@
       </uap:VisualElements>
       
       <Extensions>
-        <desktop:Extension Category="windows.fullTrustProcess" Executable="mib-browser" />
+        <desktop:Extension Category="windows.fullTrustProcess" Executable="branchwalk" />
         
         
       </Extensions>

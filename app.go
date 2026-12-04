@@ -12,9 +12,9 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
-	"mib-browser/internal/mib"
-	"mib-browser/internal/snmpc"
-	"mib-browser/internal/store"
+	"github.com/kochlabs/branchwalk/internal/mib"
+	"github.com/kochlabs/branchwalk/internal/snmpc"
+	"github.com/kochlabs/branchwalk/internal/store"
 )
 
 // App is bound to the frontend; every exported method is callable from JS.

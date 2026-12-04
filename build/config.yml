@@ -6,9 +6,9 @@ version: '3'
 # This information is used to generate the build assets.
 info:
   companyName: "Dennis Koch" # The name of the company
-  productName: "MIB Browser" # The name of the application
-  productIdentifier: "com.dkoch.mib-browser" # The unique product identifier
-  description: "A MIB browser that doesn't suck." # The application description
+  productName: "Branchwalk" # The name of the application
+  productIdentifier: "com.kochlabs.branchwalk" # The unique product identifier
+  description: "SNMP MIB Explorer" # The application description
   copyright: "(c) 2026, Dennis Koch" # Copyright text
   comments: "" # Comments
   version: "0.1.0" # The application version

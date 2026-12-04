@@ -3,26 +3,26 @@
 #
 # The lines below are called `modelines`. See `:help modeline`
 
-name: "mib-browser"
+name: "branchwalk"
 arch: ${GOARCH}
 platform: "linux"
 version: "0.1.0"
 section: "default"
 priority: "extra"
 maintainer: ${GIT_COMMITTER_NAME} <${GIT_COMMITTER_EMAIL}>
-description: "A MIB browser that doesn't suck."
+description: "SNMP MIB Explorer"
 vendor: "Dennis Koch"
 homepage: "https://wails.io"
 license: "MIT"
 release: "1"
 
 contents:
-  - src: "./bin/mib-browser"
-    dst: "/usr/local/bin/mib-browser"
+  - src: "./bin/branchwalk"
+    dst: "/usr/local/bin/branchwalk"
   - src: "./build/appicon.png"
-    dst: "/usr/share/icons/hicolor/128x128/apps/mib-browser.png"
-  - src: "./build/linux/mib-browser.desktop"
-    dst: "/usr/share/applications/mib-browser.desktop"
+    dst: "/usr/share/icons/hicolor/128x128/apps/branchwalk.png"
+  - src: "./build/linux/branchwalk.desktop"
+    dst: "/usr/share/applications/branchwalk.desktop"
 
 # Default dependencies for the GTK4 + WebKitGTK 6.0 stack (Ubuntu 24.04+ / Debian 13+)
 depends:

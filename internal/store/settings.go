@@ -12,10 +12,17 @@ import (
 
 	"github.com/zalando/go-keyring"
 
-	"mib-browser/internal/snmpc"
+	"github.com/kochlabs/branchwalk/internal/snmpc"
 )
 
-const keyringService = "mib-browser"
+const (
+	appDir         = "branchwalk"
+	keyringService = "branchwalk"
+
+	// Names used before the app was called Branchwalk; read once and migrated.
+	legacyAppDir         = "mib-browser"
+	legacyKeyringService = "mib-browser"
+)
 
 type Bookmark struct {
 	Oid   string `json:"oid"`
@@ -52,7 +59,8 @@ func New() (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	dir := filepath.Join(base, "mib-browser")
+	dir := filepath.Join(base, appDir)
+	migrateDir(filepath.Join(base, legacyAppDir), dir)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
@@ -94,14 +102,14 @@ func (s *Store) Load() (Settings, error) {
 	}
 	if !st.SecretsInFile {
 		for i := range st.Agents {
-			if raw, err := keyring.Get(keyringService, "agent:"+st.Agents[i].ID); err == nil {
+			if raw, err := getSecret("agent:" + st.Agents[i].ID); err == nil {
 				var sec secrets
 				if json.Unmarshal([]byte(raw), &sec) == nil {
 					applySecrets(&st.Agents[i], sec)
 				}
 			}
 		}
-		if raw, err := keyring.Get(keyringService, "trap"); err == nil {
+		if raw, err := getSecret("trap"); err == nil {
 			var sec secrets
 			if json.Unmarshal([]byte(raw), &sec) == nil {
 				st.Trap.AuthPass, st.Trap.PrivPass = sec.AuthPass, sec.PrivPass
@@ -168,4 +176,33 @@ func extractSecrets(a *snmpc.Agent) secrets {
 
 func applySecrets(a *snmpc.Agent, sec secrets) {
 	a.Community, a.WriteCommunity, a.AuthPass, a.PrivPass = sec.Community, sec.WriteCommunity, sec.AuthPass, sec.PrivPass
+}
+
+// migrateDir moves the settings folder from its pre-Branchwalk name, so
+// saved agents, bookmarks and imported MIBs carry over. It does nothing
+// once the new folder exists.
+func migrateDir(legacy, dir string) {
+	if _, err := os.Stat(dir); err == nil {
+		return
+	}
+	if fi, err := os.Stat(legacy); err == nil && fi.IsDir() {
+		_ = os.Rename(legacy, dir)
+	}
+}
+
+// getSecret reads a keychain entry, moving it over from the
+// pre-Branchwalk keychain service the first time it is needed.
+func getSecret(key string) (string, error) {
+	raw, err := keyring.Get(keyringService, key)
+	if err == nil {
+		return raw, nil
+	}
+	old, lerr := keyring.Get(legacyKeyringService, key)
+	if lerr != nil {
+		return "", err
+	}
+	if keyring.Set(keyringService, key, old) == nil {
+		_ = keyring.Delete(legacyKeyringService, key)
+	}
+	return old, nil
 }

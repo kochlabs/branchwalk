@@ -15,8 +15,8 @@ func main() {
 	svc := NewApp()
 
 	app := application.New(application.Options{
-		Name:        "MIB Browser",
-		Description: "A MIB browser that doesn't suck.",
+		Name:        "Branchwalk",
+		Description: "SNMP MIB Explorer",
 		Services:    []application.Service{application.NewService(svc)},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
@@ -27,7 +27,7 @@ func main() {
 	})
 
 	win := app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:            "MIB Browser",
+		Title:            "Branchwalk",
 		Width:            1440,
 		Height:           900,
 		MinWidth:         960,

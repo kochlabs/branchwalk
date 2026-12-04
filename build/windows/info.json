@@ -8,9 +8,9 @@
 			"FileVersion": "0.1.0",
 			"ProductVersion": "0.1.0",
 			"CompanyName": "Dennis Koch",
-			"FileDescription": "A MIB browser that doesn't suck.",
+			"FileDescription": "SNMP MIB Explorer",
 			"LegalCopyright": "(c) 2026, Dennis Koch",
-			"ProductName": "MIB Browser",
+			"ProductName": "Branchwalk",
 			"Comments": "This is a comment"
 		}
 	}

@@ -22,7 +22,7 @@ createRoot(document.getElementById('root')!).render(
     <MantineProvider
       theme={theme}
       defaultColorScheme="auto"
-      colorSchemeManager={localStorageColorSchemeManager({ key: 'mib-browser-scheme' })}
+      colorSchemeManager={localStorageColorSchemeManager({ key: 'branchwalk-scheme' })}
     >
       <Notifications position="bottom-right" limit={4} />
       <PaneBoundary><App /></PaneBoundary>

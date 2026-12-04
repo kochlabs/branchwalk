@@ -1,6 +1,8 @@
-# MIB Browser
+# Branchwalk
 
-A cross-platform SNMP MIB browser: Go backend, React UI, shipped as one native binary per OS via [Wails](https://wails.io).
+**SNMP MIB Explorer**
+
+Browse MIBs, walk agents, read tables and catch traps. Cross-platform: Go backend, React UI, shipped as one native binary per OS via [Wails](https://wails.io).
 
 ## What it does
 
@@ -35,8 +37,8 @@ Requires Go 1.26+, Node 20+, and the Wails v3 CLI (`go install github.com/wailsa
 
 ```bash
 wails3 dev                      # hot reload (frontend via Vite on :9245, Go rebuilds on save)
-wails3 build                    # bin/mib-browser
-wails3 package                  # bin/mib-browser.app (macOS), installers elsewhere
+wails3 build                    # bin/branchwalk
+wails3 package                  # bin/branchwalk.app (macOS), installers elsewhere
 wails3 generate bindings -ts -i # regenerate frontend/bindings after changing App's methods
 go test ./internal/...
 ```

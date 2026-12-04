@@ -3,7 +3,7 @@
 // and reports the pick back, and the handler runs here.
 import { Clipboard } from '@wailsio/runtime';
 import { notifications } from '@mantine/notifications';
-import { App } from '../bindings/mib-browser';
+import { App } from '../bindings/github.com/kochlabs/branchwalk';
 import { on } from './api';
 
 export type MenuEntry =

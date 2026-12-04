@@ -5,13 +5,13 @@
 !include "FileFunc.nsh"
 
 !ifndef INFO_PROJECTNAME
-    !define INFO_PROJECTNAME "mib-browser"
+    !define INFO_PROJECTNAME "branchwalk"
 !endif
 !ifndef INFO_COMPANYNAME
     !define INFO_COMPANYNAME "Dennis Koch"
 !endif
 !ifndef INFO_PRODUCTNAME
-    !define INFO_PRODUCTNAME "MIB Browser"
+    !define INFO_PRODUCTNAME "Branchwalk"
 !endif
 !ifndef INFO_PRODUCTVERSION
     !define INFO_PRODUCTVERSION "0.1.0"

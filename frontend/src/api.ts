@@ -1,6 +1,6 @@
 // Typed facade over the generated Wails bindings.
 import { Events } from '@wailsio/runtime';
-import { App } from '../bindings/mib-browser';
+import { App } from '../bindings/github.com/kochlabs/branchwalk';
 import type {
   Agent, ModuleInfo, NodeDetail, NodeSummary, OpResult, SearchHit, Settings, Status, TrapConfig, Bookmark,
 } from './types';
