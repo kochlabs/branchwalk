@@ -1,0 +1,9 @@
+# Check text files out with LF everywhere. Generated files (frontend/bindings)
+# are written with LF; with Windows' default autocrlf they'd come out as CRLF
+# and every regeneration would look like a change.
+* text=auto eol=lf
+
+*.png binary
+*.icns binary
+*.ico binary
+*.syso binary
