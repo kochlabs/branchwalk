@@ -55,3 +55,4 @@ SNMP integration tests run against a real agent when `SNMP_TEST_AGENT=host:port`
 - `app.go` – the Wails service: methods callable from the UI, and events
 - `main.go` – application and window setup
 - `frontend/` – React + Mantine + AG Grid UI
+- `third_party/gosmi` – a patched copy of gosmi v0.4.4 that keeps vendor SMIv1 MIBs' enums and types; see its [PATCHES.md](third_party/gosmi/PATCHES.md) for what was fixed and how to update or drop it

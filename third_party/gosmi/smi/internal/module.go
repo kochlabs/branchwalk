@@ -442,7 +442,7 @@ func BuildModule(path string, in *parser.Module) (*Module, error) {
 	}
 
 	var currType *Type
-	// PATCH(mib-browser): the upstream loop used `break` when a type's parent
+	// PATCH(branchwalk): the upstream loop used `break` when a type's parent
 	// could not be resolved (or was a TEXTUAL-CONVENTION), silently dropping
 	// every later type in the module. Common in vendor SMIv1 MIBs, e.g.
 	// `DellString ::= DisplayString (SIZE (0..1023))`. We skip unresolvable
@@ -493,7 +493,7 @@ func BuildModule(path string, in *parser.Module) (*Module, error) {
 			currType.BaseType = parentType.BaseType
 			currType.Parent = parentType
 			if currType.Format == "" {
-				currType.Format = parentType.Format // PATCH(mib-browser): inherit DISPLAY-HINT
+				currType.Format = parentType.Format // PATCH(branchwalk): inherit DISPLAY-HINT
 			}
 			if syntax.SubType != nil && currType.Name != "Integer32" {
 				var ranges []parser.Range

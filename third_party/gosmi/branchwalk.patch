@@ -1,0 +1,150 @@
+--- a/smi/internal/module.go
++++ b/smi/internal/module.go
+@@ -442,6 +442,12 @@
+ 	}
+ 
+ 	var currType *Type
++	// PATCH(branchwalk): the upstream loop used `break` when a type's parent
++	// could not be resolved (or was a TEXTUAL-CONVENTION), silently dropping
++	// every later type in the module. Common in vendor SMIv1 MIBs, e.g.
++	// `DellString ::= DisplayString (SIZE (0..1023))`. We skip unresolvable
++	// types instead, allow TC parents, and retry so forward references work.
++	pendingTypes := make([]parser.Type, 0, len(in.Body.Types))
+ 	for _, t := range in.Body.Types {
+ 		if t.Sequence != nil {
+ 			for _, col := range t.Sequence.Entries {
+@@ -449,69 +455,78 @@
+ 			}
+ 			continue
+ 		}
+-		currType = &Type{
+-			SmiType: types.SmiType{
+-				Name: t.Name,
+-			},
+-			Module: out,
+-			Line:   t.Pos.Line,
+-		}
+-		var syntax parser.SyntaxType
+-		if t.TextualConvention != nil {
+-			syntax = t.TextualConvention.Syntax
+-			currType.Decl = types.DeclTextualConvention
+-			currType.Description = t.TextualConvention.Description
+-			currType.Format = t.TextualConvention.DisplayHint
+-			currType.Reference = t.TextualConvention.Reference
+-			currType.Status = t.TextualConvention.Status.ToSmi()
+-		} else if t.Implicit != nil {
+-			syntax = t.Implicit.Syntax
+-			currType.Decl = types.DeclTypeAssignment
+-		} else {
+-			syntax = *t.Syntax
+-			currType.Decl = types.DeclTypeAssignment
+-		}
+-		parentType := GetBaseTypeFromSyntax(syntax)
+-		if parentType == nil {
+-			parentType = out.GetType(syntax.Name)
+-			if parentType == nil {
+-				// What do we do here?
+-				break
++		pendingTypes = append(pendingTypes, t)
++	}
++	for len(pendingTypes) > 0 {
++		var deferred []parser.Type
++		for _, t := range pendingTypes {
++			currType = &Type{
++				SmiType: types.SmiType{
++					Name: t.Name,
++				},
++				Module: out,
++				Line:   t.Pos.Line,
+ 			}
+-		}
+-		if parentType.Decl == types.DeclTextualConvention {
+-			// This is invalid
+-			break
+-		}
+-		currType.BaseType = parentType.BaseType
+-		currType.Parent = parentType
+-		if syntax.SubType != nil && currType.Name != "Integer32" {
+-			var ranges []parser.Range
+-			baseType := currType.BaseType
+-			if baseType == types.BaseTypeOctetString {
+-				ranges = syntax.SubType.OctetString
+-				baseType = types.BaseTypeUnsigned32
++			var syntax parser.SyntaxType
++			if t.TextualConvention != nil {
++				syntax = t.TextualConvention.Syntax
++				currType.Decl = types.DeclTextualConvention
++				currType.Description = t.TextualConvention.Description
++				currType.Format = t.TextualConvention.DisplayHint
++				currType.Reference = t.TextualConvention.Reference
++				currType.Status = t.TextualConvention.Status.ToSmi()
++			} else if t.Implicit != nil {
++				syntax = t.Implicit.Syntax
++				currType.Decl = types.DeclTypeAssignment
+ 			} else {
+-				ranges = syntax.SubType.Integer
+-				if baseType == types.BaseTypeBits {
+-					baseType = types.BaseTypeUnsigned32
+-				}
++				syntax = *t.Syntax
++				currType.Decl = types.DeclTypeAssignment
+ 			}
+-			rangeSort(ranges)
+-			for _, r := range ranges {
+-				if r.End == "" {
+-					r.End = r.Start
++			parentType := GetBaseTypeFromSyntax(syntax)
++			if parentType == nil {
++				parentType = out.GetType(syntax.Name)
++				if parentType == nil {
++					deferred = append(deferred, t)
++					continue
+ 				}
+-				currType.AddRange(GetValue(r.Start, baseType), GetValue(r.End, baseType))
+ 			}
+-		} else if len(syntax.Enum) > 0 {
+-			namedNumberSort(syntax.Enum)
+-			for _, nn := range syntax.Enum {
+-				currType.AddNamedNumber(nn.Name, GetValue(nn.Value, currType.BaseType))
++			currType.BaseType = parentType.BaseType
++			currType.Parent = parentType
++			if currType.Format == "" {
++				currType.Format = parentType.Format // PATCH(branchwalk): inherit DISPLAY-HINT
+ 			}
+-			currType.BaseType = types.BaseTypeEnum
++			if syntax.SubType != nil && currType.Name != "Integer32" {
++				var ranges []parser.Range
++				baseType := currType.BaseType
++				if baseType == types.BaseTypeOctetString {
++					ranges = syntax.SubType.OctetString
++					baseType = types.BaseTypeUnsigned32
++				} else {
++					ranges = syntax.SubType.Integer
++					if baseType == types.BaseTypeBits {
++						baseType = types.BaseTypeUnsigned32
++					}
++				}
++				rangeSort(ranges)
++				for _, r := range ranges {
++					if r.End == "" {
++						r.End = r.Start
++					}
++					currType.AddRange(GetValue(r.Start, baseType), GetValue(r.End, baseType))
++				}
++			} else if len(syntax.Enum) > 0 {
++				namedNumberSort(syntax.Enum)
++				for _, nn := range syntax.Enum {
++					currType.AddNamedNumber(nn.Name, GetValue(nn.Value, currType.BaseType))
++				}
++				currType.BaseType = types.BaseTypeEnum
++			}
++			out.Types.Add(currType)
++		}
++		if len(deferred) == len(pendingTypes) {
++			break // nothing more resolvable
+ 		}
+-		out.Types.Add(currType)
++		pendingTypes = deferred
+ 	}
+ 
+ 	var currMacro *Macro
