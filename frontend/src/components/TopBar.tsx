@@ -1,4 +1,4 @@
-import { ActionIcon, Badge, Group, Kbd, Select, Text, Tooltip, UnstyledButton, useMantineColorScheme } from '@mantine/core';
+import { ActionIcon, Badge, Group, Kbd, Select, Tooltip, UnstyledButton, useMantineColorScheme } from '@mantine/core';
 import { palette } from './CommandPalette';
 import { IconBell, IconMoon, IconSearch, IconServerCog, IconStack2, IconSun } from '@tabler/icons-react';
 import { api } from '../api';
@@ -22,7 +22,8 @@ export function TopBar() {
 
   return (
     <Group
-      h={46} gap="sm" wrap="nowrap"
+      // 51px: centres the toolbar on the macOS window buttons (their centre is ~25.5px down).
+      h={51} gap="sm" wrap="nowrap"
       style={{
         '--wails-draggable': 'drag',
         paddingLeft: isMac ? 84 : 12,
@@ -31,8 +32,7 @@ export function TopBar() {
         background: 'light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8))',
       } as React.CSSProperties}
     >
-      <Text fw={700} size="sm" style={{ letterSpacing: 0.2, whiteSpace: 'nowrap' }}>MIB Browser</Text>
-
+      {/* No app name here: macOS shows none in a unified toolbar, and Windows/Linux have it in the native title bar. */}
       <UnstyledButton onClick={() => palette.open()} style={{
         ...noDrag, flex: 1, maxWidth: 520, marginInline: 'auto', height: 30, borderRadius: 8, padding: '0 10px',
         border: '1px solid var(--mantine-color-default-border)', background: 'var(--mantine-color-body)',

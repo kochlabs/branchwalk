@@ -37,7 +37,7 @@ func main() {
 		URL:              "/",
 		Mac: application.MacWindow{
 			TitleBar:                application.MacTitleBarHiddenInset,
-			InvisibleTitleBarHeight: 46,
+			InvisibleTitleBarHeight: 51, // matches the TopBar height
 		},
 	})
 	win.OnWindowEvent(events.Common.WindowFilesDropped, func(e *application.WindowEvent) {
