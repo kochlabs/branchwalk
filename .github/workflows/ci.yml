@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  WAILS_VERSION: v3.1.0
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS, os: macos-latest }
+          - { name: Windows, os: windows-latest }
+          # Wails v3's Linux backend needs GTK >= 4.14 and WebKitGTK 6.0 (Ubuntu 24.04+).
+          - { name: Linux, os: ubuntu-24.04 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27'
+          cache-dependency-path: go.sum
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Linux GUI libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtk-4-dev libwebkitgtk-6.0-dev libx11-dev pkg-config
+
+      - name: Install wails3
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}
+
+      # Builds the frontend first (type-check included), regenerates the
+      # bindings, then the Go binary. The Go code embeds frontend/dist, so
+      # this has to come before vet.
+      - name: Build
+        run: wails3 build
+
+      - name: Bindings are up to date
+        run: |
+          if [ -n "$(git status --porcelain frontend/bindings)" ]; then
+            git status --porcelain frontend/bindings
+            echo "::error::frontend/bindings is out of date: run 'wails3 generate bindings -ts -i' and commit the result."
+            exit 1
+          fi
+
+      - name: Vet
+        run: go vet ./...
+
+      # SNMP integration tests skip themselves unless SNMP_TEST_AGENT is set.
+      - name: Test
+        run: go test ./internal/...
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: branchwalk-${{ runner.os }}
+          path: bin/
+          retention-days: 7
+          if-no-files-found: error
